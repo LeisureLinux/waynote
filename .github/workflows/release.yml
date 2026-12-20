@@ -68,15 +68,23 @@ jobs:
           # Only the compressed artifact is published; the raw binary is an
           # intermediate and is removed before the release is created.
           zstd -19 --quiet "$BIN" -o "${BIN}.zst"
+          # Keep the raw binary just long enough to fold it into the .deb.
+          # Debian does not allow '+' in a version but does allow '-'; tag
+          # v0.1.10-i18n -> package version 0.1.10-i18n.1.
+          DEB_VERSION="${VERSION}.1"
+          packaging/deb/build-deb.sh "$BIN" "$DEB_VERSION" "waynote_${DEB_VERSION}_amd64.deb"
           rm -f "$BIN"
-          sha256sum "${BIN}.zst" > sha256sums.txt
+          sha256sum "${BIN}.zst" "waynote_${DEB_VERSION}_amd64.deb" > sha256sums.txt
           cat sha256sums.txt
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create "$TAG"
-          "waynote-${VERSION}-x86_64-linux.zst" sha256sums.txt
-          --title "$TAG"
-          --generate-notes
+        run: |
+          DEB_VERSION="${VERSION}.1"
+          gh release create "$TAG" \
+            "waynote-${VERSION}-x86_64-linux.zst" \
+            "waynote_${DEB_VERSION}_amd64.deb" \
+            sha256sums.txt \
+            --title "$TAG" \
+            --generate-notes
