@@ -1,9 +1,9 @@
 [package]
 name = "waynote"
-version = "0.1.9"
+version = "0.1.10"
 edition = "2021"
 license = "MIT"
-description = "Wayland-native markdown sticky notes for tiling WMs (wlr-layer-shell)"
+description = "Wayland-native markdown sticky notes for tiling WMs (wlr-layer-shell), with EN/中文 i18n"
 repository = "https://github.com/mryll/waynote"
 homepage = "https://github.com/mryll/waynote"
 readme = "README.md"

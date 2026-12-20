@@ -16,6 +16,7 @@ use std::time::Duration;
 use gtk::glib;
 
 use super::controller::Controller;
+use crate::i18n;
 
 /// A `Send` command from the ksni tray thread to the GTK main thread.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -114,15 +115,17 @@ impl ksni::Tray for WaynoteTray {
         // the whole block is left out, keeping the menu clean.
         let has = self.has_notes.load(std::sync::atomic::Ordering::Relaxed);
 
-        let mut items: Vec<MenuItem<Self>> =
-            vec![item("New note", "document-new", TrayCommand::NewNote), sep()];
+        let mut items: Vec<MenuItem<Self>> = vec![
+            item(i18n::new_note(), "document-new", TrayCommand::NewNote),
+            sep(),
+        ];
 
         if has {
-            items.push(item("Show all", "view-reveal-symbolic", TrayCommand::ShowAll));
-            items.push(item("Hide all", "view-conceal-symbolic", TrayCommand::HideAll));
+            items.push(item(i18n::show_all(), "view-reveal-symbolic", TrayCommand::ShowAll));
+            items.push(item(i18n::hide_all(), "view-conceal-symbolic", TrayCommand::HideAll));
             items.push(sep());
-            items.push(item("Send all to back", "go-bottom-symbolic", TrayCommand::SendAllToDesktop));
-            items.push(item("Bring all to front", "go-top-symbolic", TrayCommand::BringAllToFront));
+            items.push(item(i18n::send_all_to_back(), "go-bottom-symbolic", TrayCommand::SendAllToDesktop));
+            items.push(item(i18n::bring_all_to_front(), "go-top-symbolic", TrayCommand::BringAllToFront));
             // "Send all to monitor →" submenu, one row per monitor (only with >1 monitor).
             if self.monitors.len() > 1 {
                 let rows: Vec<MenuItem<Self>> = self
@@ -135,7 +138,7 @@ impl ksni::Tray for WaynoteTray {
                 items.push(
                     SubMenu {
                         // " →" is a host-independent parent hint (Waybar draws no arrow).
-                        label: "Send all to monitor   →".into(),
+                        label: i18n::send_all_to_monitor().into(),
                         icon_name: "video-display-symbolic".into(),
                         submenu: rows,
                         ..Default::default()
@@ -144,7 +147,7 @@ impl ksni::Tray for WaynoteTray {
                 );
             }
             items.push(sep());
-            items.push(item("Arrange", "view-grid-symbolic", TrayCommand::Arrange));
+            items.push(item(i18n::arrange(), "view-grid-symbolic", TrayCommand::Arrange));
             items.push(sep());
         }
 
@@ -156,7 +159,7 @@ impl ksni::Tray for WaynoteTray {
         let confirm_on = self.confirm_delete.load(std::sync::atomic::Ordering::Relaxed);
         items.push(
             StandardItem {
-                label: "Ask before deleting".into(),
+                label: i18n::ask_before_delete().into(),
                 icon_name: if confirm_on {
                     "checkbox-checked-symbolic"
                 } else {
@@ -174,7 +177,7 @@ impl ksni::Tray for WaynoteTray {
         );
 
         items.push(sep());
-        items.push(item("Quit", "application-exit-symbolic", TrayCommand::Quit));
+        items.push(item(i18n::quit(), "application-exit-symbolic", TrayCommand::Quit));
         items
     }
 }

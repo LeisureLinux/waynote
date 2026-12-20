@@ -1,6 +1,8 @@
 //! `waynote doctor` — diagnostics. Per-check pass/fail logic + report formatting
 //! are PURE (take probed inputs). `run` gathers thin env/fs probes.
 
+use crate::i18n;
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum CheckStatus {
     Ok,
@@ -51,17 +53,17 @@ impl DoctorReport {
 
 /// PURE: render the report as human-readable text.
 pub fn format_report(report: &DoctorReport) -> String {
-    let mut out = String::from("waynote doctor\n");
+    let mut out = String::from(i18n::doctor_title());
     for c in &report.checks {
         out.push_str(&format!("[{}] {} — {}\n", c.status.glyph(), c.name, c.detail));
         if !c.hint.is_empty() {
-            out.push_str(&format!("       hint: {}\n", c.hint));
+            out.push_str(&format!("       {}{}\n", i18n::doctor_hint(), c.hint));
         }
     }
     let summary = if report.ok() {
-        "\nAll critical checks passed.\n"
+        i18n::doctor_all_ok()
     } else {
-        "\nOne or more checks FAILED.\n"
+        i18n::doctor_failed()
     };
     out.push_str(summary);
     out
@@ -72,17 +74,17 @@ pub fn check_wayland(wayland_display: Option<&str>, xdg_session_type: Option<&st
     let on_wayland = wayland_display.is_some() || xdg_session_type == Some("wayland");
     if on_wayland {
         Check::new(
-            "Wayland / layer-shell",
+            i18n::check_wayland(),
             CheckStatus::Ok,
-            "WAYLAND_DISPLAY present",
+            i18n::wayland_ok_detail(),
             "",
         )
     } else {
         Check::new(
-            "Wayland / layer-shell",
+            i18n::check_wayland(),
             CheckStatus::Fail,
-            "no WAYLAND_DISPLAY (not a Wayland session?)",
-            "Waynote needs a wlr-layer-shell Wayland compositor (Hyprland, Sway, …). Not supported on X11/GNOME.",
+            i18n::wayland_fail_detail(),
+            i18n::wayland_hint(),
         )
     }
 }
@@ -92,24 +94,29 @@ pub fn check_wayland(wayland_display: Option<&str>, xdg_session_type: Option<&st
 pub fn check_sni_watcher(watcher_present: bool) -> Check {
     if watcher_present {
         Check::new(
-            "StatusNotifier (tray)",
+            i18n::check_tray(),
             CheckStatus::Ok,
-            "a StatusNotifierWatcher is registered",
+            i18n::sni_ok_detail(),
             "",
         )
     } else {
         Check::new(
-            "StatusNotifier (tray)",
+            i18n::check_tray(),
             CheckStatus::Warn,
-            "no StatusNotifierWatcher found",
-            "The tray will be absent (non-fatal). Run a tray host (e.g. waybar's tray module). All actions still work via gapplication / WM keybind.",
+            i18n::sni_fail_detail(),
+            i18n::sni_hint(),
         )
     }
 }
 
 /// PURE: check whether a directory at `path` is writable.
 pub fn check_dir_writable(label: &str, path: &str, writable: bool) -> Check {
-    let name = format!("{label} dir writable");
+    let label = match label {
+        "notes" => i18n::label_notes(),
+        "config" => i18n::label_config(),
+        other => other,
+    };
+    let name = format!("{label}{}", i18n::dir_writable());
     if writable {
         Check::new(&name, CheckStatus::Ok, path, "")
     } else {
@@ -117,7 +124,7 @@ pub fn check_dir_writable(label: &str, path: &str, writable: bool) -> Check {
             &name,
             CheckStatus::Fail,
             path,
-            "Create the directory and ensure it is writable by your user.",
+            i18n::dir_writable_hint(),
         )
     }
 }
@@ -127,17 +134,17 @@ pub fn check_dir_writable(label: &str, path: &str, writable: bool) -> Check {
 pub fn check_systemd_user(has_user_bus: bool) -> Check {
     if has_user_bus {
         Check::new(
-            "systemd user session",
+            i18n::check_systemd(),
             CheckStatus::Ok,
-            "DBUS_SESSION_BUS_ADDRESS / user bus present",
+            i18n::systemd_ok_detail(),
             "",
         )
     } else {
         Check::new(
-            "systemd user session",
+            i18n::check_systemd(),
             CheckStatus::Warn,
-            "no systemd user session detected",
-            "Autostart via `waynote autostart on` needs a systemd user session; otherwise use your WM's exec-once.",
+            i18n::systemd_fail_detail(),
+            i18n::systemd_hint(),
         )
     }
 }

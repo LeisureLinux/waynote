@@ -17,6 +17,7 @@ use gtk::glib;
 use crate::core::id_policy::{IdGen, UlidGen};
 use crate::core::note::Layer;
 use crate::core::reconcile::Change;
+use crate::i18n;
 use crate::core::{frontmatter, markdown};
 use crate::platform::config::{self, Config};
 use crate::platform::geometry::Rect;
@@ -874,19 +875,19 @@ fn wire_delete_button(
     let body = gtk::Box::new(gtk::Orientation::Vertical, 8);
     body.add_css_class("waynote-confirm");
 
-    let prompt = gtk::Label::new(Some("Delete this note?"));
+    let prompt = gtk::Label::new(Some(i18n::delete_question()));
     prompt.set_halign(gtk::Align::Start);
-    let hint = gtk::Label::new(Some("It will be moved to the trash."));
+    let hint = gtk::Label::new(Some(i18n::delete_hint()));
     hint.add_css_class("dim-label");
     hint.set_halign(gtk::Align::Start);
-    let dont_ask = gtk::CheckButton::with_label("Don't ask again");
+    let dont_ask = gtk::CheckButton::with_label(i18n::dont_ask_again());
     dont_ask.set_halign(gtk::Align::Start);
 
     let actions = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     actions.set_halign(gtk::Align::End);
-    let cancel = gtk::Button::with_label("Cancel");
+    let cancel = gtk::Button::with_label(i18n::cancel());
     cancel.add_css_class("flat");
-    let confirm = gtk::Button::with_label("Delete");
+    let confirm = gtk::Button::with_label(i18n::delete());
     confirm.add_css_class("destructive-action");
     actions.append(&cancel);
     actions.append(&confirm);

@@ -27,7 +27,7 @@ impl Note {
     pub fn title(&self) -> String {
         first_h1_line(&self.body)
             .or_else(|| first_nonempty_line(&self.body))
-            .unwrap_or_else(|| "Untitled".to_string())
+            .unwrap_or_else(|| crate::i18n::untitled().to_string())
     }
 
     pub fn slug(&self) -> String {
@@ -120,13 +120,13 @@ mod tests {
     #[test]
     fn empty_body_gives_untitled() {
         let note = make_note("   ");
-        assert_eq!(note.title(), "Untitled");
+        assert_eq!(note.title(), crate::i18n::untitled());
     }
 
     #[test]
     fn empty_string_body_gives_untitled() {
         let note = make_note("");
-        assert_eq!(note.title(), "Untitled");
+        assert_eq!(note.title(), crate::i18n::untitled());
     }
 
     #[test]

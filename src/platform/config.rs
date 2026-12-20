@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::paths::Paths;
+use crate::i18n;
 
 #[derive(Serialize, Deserialize)]
 #[serde(default)]
@@ -65,12 +66,12 @@ pub fn load(paths: &Paths) -> Config {
         Ok(content) => match toml::from_str::<Config>(&content) {
             Ok(config) => config,
             Err(e) => {
-                eprintln!("Error parsing config.toml: {}", e);
+                eprintln!("{}", i18n::config_parse_err().replace("{}", &e.to_string()));
                 Config::default()
             }
         },
         Err(e) => {
-            eprintln!("Error reading config.toml: {}", e);
+            eprintln!("{}", i18n::config_read_err().replace("{}", &e.to_string()));
             Config::default()
         }
     }

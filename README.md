@@ -22,7 +22,10 @@ friendly to Obsidian and AI agents: edit a note from any editor and it refreshes
 live on screen.
 
 > [!NOTE]
-> **Waynote is v0.1.9 — in development.** The planned feature set works, and
+> **Waynote (LeisureLinux fork) is v0.1.10 — in development, with EN/简体中文 i18n.**
+> Set `WAYNOTE_LANG=zh_CN` for Chinese UI; see [FORK-NOTES.md](FORK-NOTES.md).
+>
+> The planned feature set works, and
 > the interactive paths (drag/resize, click-to-edit, roll-up, checkboxes, image
 > paste, tray) are exercised on real desktops — but still expect the occasional
 > rough edge. [Issues](https://github.com/mryll/waynote/issues) and feedback are
@@ -249,7 +252,7 @@ keeping domain logic unit-testable without a display.
 
 ## Status
 
-Waynote 0.1.9 is in development. What works today: notes on the Wayland desktop with faithful
+Waynote 0.1.10 (LeisureLinux i18n fork) is in development. What works today: notes on the Wayland desktop with faithful
 markdown rendering, persistence with live file-watching and conflict copies,
 per-note colour / lock / layer / pin / move-to-monitor controls, roll-up to the
 header bar, a system-tray item, image paste, and autostart.

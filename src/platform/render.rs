@@ -25,6 +25,7 @@ use crate::core::markdown::{
 };
 use crate::core::note::Layer;
 use crate::core::theme::{self, Theme};
+use crate::i18n;
 
 // ── CSS installation ──────────────────────────────────────────────────────────
 
@@ -1234,7 +1235,7 @@ impl NoteView {
             content_width,
         }));
 
-        let indicator = Label::new(Some("● view"));
+        let indicator = Label::new(Some(i18n::mode_view()));
         indicator.add_css_class("waynote-mode-pill");
         indicator.set_halign(gtk::Align::End);
         indicator.set_margin_end(4);
@@ -1308,7 +1309,7 @@ impl NoteView {
             let nv = this.borrow();
             nv.edit.buffer().set_text(&nv.state.borrow().raw);
             nv.stack.set_visible_child_name(PAGE_EDIT);
-            nv.indicator.set_label("✓ save");
+            nv.indicator.set_label(i18n::mode_save());
             nv.edit.clone()
         };
         edit.grab_focus();
@@ -1321,7 +1322,7 @@ impl NoteView {
         let buf = self.edit.buffer();
         let new_raw = buf.text(&buf.start_iter(), &buf.end_iter(), false).to_string();
         self.state.borrow_mut().raw = new_raw.clone();
-        self.indicator.set_label("● view");
+        self.indicator.set_label(i18n::mode_view());
         new_raw
     }
 
@@ -1804,7 +1805,7 @@ fn build_color_button(sink: &EventSink) -> Button {
     let color_button = Button::new();
     finish_header_button(&color_button);
     set_button_icon(&color_button, "color-select-symbolic", "●");
-    color_button.set_tooltip_text(Some("Change note colour"));
+    color_button.set_tooltip_text(Some(i18n::change_color()));
 
     let popover = gtk::Popover::new();
     let palette = gtk::Box::new(Orientation::Horizontal, 6);
@@ -1915,7 +1916,7 @@ impl NoteChrome {
         title_label.set_xalign(0.0);
 
         // Conflict pill: a real Label toggled by set_visible (no CSS pseudo-elements).
-        let conflict_label = Label::new(Some("⚠ conflict copy saved"));
+        let conflict_label = Label::new(Some(i18n::conflict_copy()));
         conflict_label.add_css_class("waynote-conflict-pill");
         conflict_label.set_halign(gtk::Align::End);
         conflict_label.set_can_focus(false);
@@ -1949,7 +1950,7 @@ impl NoteChrome {
         let copy_button = Button::new();
         finish_header_button(&copy_button);
         set_button_icon(&copy_button, "edit-copy-symbolic", "⎘");
-        copy_button.set_tooltip_text(Some("Copy to clipboard"));
+        copy_button.set_tooltip_text(Some(i18n::copy_to_clipboard()));
 
         // "Move to monitor" button: a plain Button; the Controller fills its popover
         // (stored in `monitor_popover`) via `set_monitor_menu`. Hidden until enabled
@@ -1957,7 +1958,7 @@ impl NoteChrome {
         let monitor_button = Button::new();
         finish_header_button(&monitor_button);
         set_button_icon(&monitor_button, "video-display-symbolic", "⧉");
-        monitor_button.set_tooltip_text(Some("Move to monitor…"));
+        monitor_button.set_tooltip_text(Some(i18n::move_to_monitor()));
         monitor_button.set_visible(false);
         let monitor_popover: std::rc::Rc<std::cell::RefCell<Option<gtk::Popover>>> =
             std::rc::Rc::new(std::cell::RefCell::new(None));
@@ -1976,7 +1977,7 @@ impl NoteChrome {
         let delete_button = Button::new();
         finish_header_button(&delete_button);
         set_button_icon(&delete_button, "user-trash-symbolic", "🗑");
-        delete_button.set_tooltip_text(Some("Delete note"));
+        delete_button.set_tooltip_text(Some(i18n::delete_note()));
 
         // Controls cluster: conflict pill + colour + lock + layer + monitor + delete.
         let controls = gtk::Box::new(Orientation::Horizontal, 0);
@@ -2080,9 +2081,9 @@ impl NoteChrome {
         // Keeping `set_collapsed` a literal no-op in the steady state means nothing
         // downstream can ever mistake it for a change signal and loop.
         let tip = if collapsed {
-            "Double-click to unroll"
+            i18n::unroll()
         } else {
-            "Double-click to roll up"
+            i18n::roll_up()
         };
         if self.drag_handle.tooltip_text().is_none_or(|t| t != tip) {
             self.drag_handle.set_tooltip_text(Some(tip));
@@ -2118,8 +2119,8 @@ impl NoteChrome {
     /// Controller changes the note's layer (per-note click or send/bring-all).
     pub fn set_layer(&self, layer: &Layer) {
         let (icon, glyph, tip) = match layer {
-            Layer::Front => ("go-down-symbolic", "▼", "Send to desktop"),
-            Layer::Desktop => ("go-up-symbolic", "▲", "Bring to front"),
+            Layer::Front => ("go-down-symbolic", "▼", i18n::send_to_desktop()),
+            Layer::Desktop => ("go-up-symbolic", "▲", i18n::bring_to_front()),
         };
         set_button_icon(&self.layer_button, icon, glyph);
         self.layer_button.set_tooltip_text(Some(tip));
@@ -2130,9 +2131,9 @@ impl NoteChrome {
     /// (□) when unlocked — click to lock.
     pub fn set_locked(&self, locked: bool) {
         let (icon, glyph, tip) = if locked {
-            ("changes-prevent-symbolic", "■", "Unlock (allow editing)")
+            ("changes-prevent-symbolic", "■", i18n::unlock_edit())
         } else {
-            ("changes-allow-symbolic", "□", "Lock (read-only)")
+            ("changes-allow-symbolic", "□", i18n::lock_readonly())
         };
         set_button_icon(&self.lock_button, icon, glyph);
         self.lock_button.set_tooltip_text(Some(tip));
@@ -2146,9 +2147,9 @@ impl NoteChrome {
         use gtk::prelude::WidgetExt;
         set_button_icon(&self.pin_button, "view-pin-symbolic", "📌");
         let tip = if pinned {
-            "Unpin (unfreeze layer)"
+            i18n::unpin()
         } else {
-            "Pin to current layer"
+            i18n::pin_layer()
         };
         self.pin_button.set_tooltip_text(Some(tip));
         if pinned {

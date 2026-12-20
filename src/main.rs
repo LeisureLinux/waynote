@@ -1,5 +1,6 @@
 mod app;
 mod core;
+mod i18n;
 mod platform;
 
 use gtk::prelude::*;
@@ -321,12 +322,9 @@ fn run_install_user_assets() -> glib::ExitCode {
     match platform::user_assets::install_all(&roots, ICON) {
         Ok(written) => {
             for p in &written {
-                println!("installed {}", p.display());
+                println!("{}{}", crate::i18n::installed(), p.display());
             }
-            println!(
-                "Run `update-desktop-database \"$XDG_DATA_HOME/applications\"` \
-                 if your launcher needs a refresh."
-            );
+            println!("{}", crate::i18n::desktop_refresh());
             glib::ExitCode::SUCCESS
         }
         Err(e) => {
@@ -357,7 +355,7 @@ fn run_autostart_on(env: platform::autostart::AutostartEnv) -> glib::ExitCode {
     if autostart::viability(env) == AutostartViability::SystemdUnit {
         match autostart::enable() {
             Ok(s) if s.success() => {
-                println!("autostart enabled (systemd --user)");
+                println!("{}", crate::i18n::autostart_enabled());
                 glib::ExitCode::SUCCESS
             }
             _ => {
@@ -375,7 +373,7 @@ fn run_autostart_on(env: platform::autostart::AutostartEnv) -> glib::ExitCode {
 fn run_autostart_off() -> glib::ExitCode {
     match platform::autostart::disable() {
         Ok(_) => {
-            println!("autostart disabled");
+            println!("{}", crate::i18n::autostart_disabled());
             glib::ExitCode::SUCCESS
         }
         Err(e) => {
