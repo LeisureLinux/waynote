@@ -1,12 +1,21 @@
 name: Release
 
-# A tag push builds, compresses and publishes the GitHub release. The manual
-# trigger only builds, to check the runner before cutting a tag.
+# Publishes a zstd-compressed binary as a GitHub release.
+#
+# - Tag push (v*): the upstream-intended path.
+# - workflow_dispatch with a `tag` input: used when a tag push does not fire the
+#   workflow (e.g. tags created via CLI/API on a fork) — it builds and publishes
+#   against the given tag exactly as the tag-push path would.
 on:
   push:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build and publish (e.g. v0.1.10-i18n)"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -18,6 +27,14 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Resolve version
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          echo "TAG=${TAG}" >> "$GITHUB_ENV"
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
 
       - name: Install system dependencies
         run: |
@@ -45,24 +62,21 @@ jobs:
 
       - name: Prepare compressed binary
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
           BIN="waynote-${VERSION}-x86_64-linux"
           cp target/release/waynote "$BIN"
-          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
           echo "highest glibc: $(objdump -T "$BIN" | grep -o 'GLIBC_[0-9.]*' | sort -V | uniq | tail -1)"
-          # The uncompressed binary is only an intermediate: keep the release
-          # to the single compressed artifact + its checksum.
+          # Only the compressed artifact is published; the raw binary is an
+          # intermediate and is removed before the release is created.
           zstd -19 --quiet "$BIN" -o "${BIN}.zst"
           rm -f "$BIN"
           sha256sum "${BIN}.zst" > sha256sums.txt
           cat sha256sums.txt
 
       - name: Create release
-        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create "$GITHUB_REF_NAME"
+          gh release create "$TAG"
           "waynote-${VERSION}-x86_64-linux.zst" sha256sums.txt
-          --title "$GITHUB_REF_NAME"
+          --title "$TAG"
           --generate-notes
