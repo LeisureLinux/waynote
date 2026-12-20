@@ -1,8 +1,7 @@
 name: Release
 
-# A tag push builds the binary and publishes the GitHub release the AUR
-# waynote-bin package downloads. The manual trigger only builds, to check
-# the runner before cutting a tag.
+# A tag push builds, compresses and publishes the GitHub release. The manual
+# trigger only builds, to check the runner before cutting a tag.
 on:
   push:
     tags:
@@ -24,7 +23,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libgtk-4-dev pkg-config meson ninja-build \
-            libwayland-dev wayland-protocols
+            libwayland-dev wayland-protocols zstd
 
       # Ubuntu 24.04 ships no libgtk4-layer-shell-dev; build the library from
       # source, pinned to the v1.3.0 tag by commit so the input cannot move.
@@ -44,12 +43,19 @@ jobs:
       - name: Build
         run: cargo build --release --locked
 
-      - name: Prepare binary
+      - name: Prepare compressed binary
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          cp target/release/waynote "waynote-${VERSION}-x86_64-linux"
+          BIN="waynote-${VERSION}-x86_64-linux"
+          cp target/release/waynote "$BIN"
           echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
-          objdump -T "waynote-${VERSION}-x86_64-linux" | grep -o 'GLIBC_[0-9.]*' | sort -V | uniq | tail -1
+          echo "highest glibc: $(objdump -T "$BIN" | grep -o 'GLIBC_[0-9.]*' | sort -V | uniq | tail -1)"
+          # The uncompressed binary is only an intermediate: keep the release
+          # to the single compressed artifact + its checksum.
+          zstd -19 --quiet "$BIN" -o "${BIN}.zst"
+          rm -f "$BIN"
+          sha256sum "${BIN}.zst" > sha256sums.txt
+          cat sha256sums.txt
 
       - name: Create release
         if: github.ref_type == 'tag'
@@ -57,6 +63,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: >
           gh release create "$GITHUB_REF_NAME"
-          "waynote-${VERSION}-x86_64-linux"
+          "waynote-${VERSION}-x86_64-linux.zst" sha256sums.txt
           --title "$GITHUB_REF_NAME"
           --generate-notes
